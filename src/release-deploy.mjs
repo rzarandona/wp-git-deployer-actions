@@ -54,7 +54,9 @@ export function buildReleaseRequest({ releaseInfo, mappingEpoch, exclusionsSha25
     artifact: { format: 'wp-release-zip/v1', sha256: releaseInfo.artifact?.sha256, size: releaseInfo.artifact?.size },
     manifest: { components: releaseInfo.manifest?.components },
     source: { provider: 'github', repository: env.GITHUB_REPOSITORY, repository_id: env.GITHUB_REPOSITORY_ID, ref: env.GITHUB_REF, commit_sha: env.GITHUB_SHA, path: releaseInfo.root_path },
-    build: { provider: 'github-actions', run_id: env.GITHUB_RUN_ID, run_attempt: attempt, ...(typeof workflow === 'string' && /^[\x20-\x7e]{1,255}$/.test(workflow) ? { workflow } : {}), actor: env.GITHUB_ACTOR },
+    build: { provider: 'github-actions', run_id: env.GITHUB_RUN_ID, run_attempt: attempt, ...(typeof workflow === 'string' && /^[\x20-\x7e]{1,255}$/.test(workflow) ? { workflow } : {}), actor: env.GITHUB_ACTOR,
+      // What the build job built (build step design §6): only a version 6 release has it, and only a plugin that accepts it writes version 6.
+      ...(releaseInfo.build_steps !== undefined ? { steps: releaseInfo.build_steps } : {}) },
     options: { dry_run: mode === 'preview' },
   };
   validateSchema(request, schema);
@@ -64,6 +66,8 @@ export function buildReleaseRequest({ releaseInfo, mappingEpoch, exclusionsSha25
     const order = a.type !== b.type ? (a.type === 'plugin' ? -1 : 1) : byBytes(a.slug, b.slug);
     requireThat(order < 0, 'the manifest must be sorted (plugins, then themes, by slug) with no duplicate');
   }
+  const held = new Set(components.map(c => `${c.type}:${c.slug}`));
+  for (const step of request.build.steps ?? []) requireThat(held.delete(`${step.type}:${step.slug}`), `the build record names ${step.type} ${step.slug}, which is not in the manifest or is named twice`);
   const body = Buffer.from(JSON.stringify(request));
   requireThat(body.length <= 64 * 1024, 'the release request exceeds 64 KiB');
   return { request, body };

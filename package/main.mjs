@@ -15,7 +15,8 @@ if(mode==='website') {
     const result=packageRelease({path:core.getInput('path')||'.',rootPath:core.getInput('root-path',{required:true}),scope:core.getInput('scope',{required:true}),
       excludedComponents:core.getInput('excluded-components')||'[]',exclusions:core.getInput('exclusions',{required:true}),exclusionsSha256:core.getInput('exclusions-sha256',{required:true}),
       databaseEffect:core.getInput('database-effect')||'unknown',sitePhp:core.getInput('site-php')||'8.2',siteWordpress:core.getInput('site-wordpress')||'6.6',
-      installedParents:core.getInput('installed-parents').split(',').map(x=>x.trim()).filter(Boolean),output:mkdtempSync(join(temp,'dagent-release-')),scratch:temp},
+      installedParents:core.getInput('installed-parents').split(',').map(x=>x.trim()).filter(Boolean),buildRecord:core.getInput('build-record')||undefined,
+      output:mkdtempSync(join(temp,'dagent-release-')),scratch:temp},
       {log:text=>process.stdout.write(`${text}\n`)});
     for(const [name,value] of Object.entries({'directory':result.directory,'artifact':result.artifact,'sha256':result.sha256,'size':result.size,'release-info':result.releaseInfo})) core.setOutput(name,value);
     core.summary(`### Git Deploy website build\n\n${result.manifest.length} components, ${result.size} bytes, sha256 ${result.sha256}\n\n${result.manifest.map(c=>`- ${c.type} ${c.slug}${c.version?` ${c.version}`:''}`).join('\n')}\n`);

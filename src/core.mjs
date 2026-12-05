@@ -20,4 +20,11 @@ export const core = {
   summary(value) {
     if(process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,value);
   },
+  /** A GitHub annotation (error, warning or notice) with its title, both escaped for the runner's command protocol. */
+  annotation(level,title,message,{write=x=>process.stdout.write(x)}={}) {
+    if(!['error','warning','notice'].includes(level)) throw new Error('invalid annotation level');
+    const data=text=>String(text).replaceAll('%','%25').replaceAll('\r','%0D').replaceAll('\n','%0A');
+    const property=text=>data(text).replaceAll(':','%3A').replaceAll(',','%2C');
+    write(`::${level} title=${property(title)}::${data(message)}\n`);
+  },
 };

@@ -9,6 +9,29 @@ const keyAction=/^rzarandona\/deploy-actions\/(?:deploy|edge-check)@/;
 // v0.5.0 (Git Deploy spec §K.10, §K.2): the bound-site gate also receives the key, under every deploy-job rule.
 const gateAction=/^rzarandona\/deploy-actions\/gate@/;
 function isGate(job) {return Array.isArray(job.steps) && job.steps.some(step=>typeof step.uses==='string' && gateAction.test(step.uses));}
+/**
+ * Build step (5 December 2026): the read-only package tokens COMPOSER_AUTH and NPM_TOKEN may reach the SHA-pinned
+ * first-party build action, as its step env and under their own names only. They are not deployment secrets, so they
+ * are set aside before the rules below; any other secret, place or spelling keeps every rule.
+ */
+const buildAction=/^rzarandona\/deploy-actions\/build@[0-9a-f]{40}$/;
+const PACKAGE_SECRETS=['COMPOSER_AUTH','NPM_TOKEN'];
+function withoutPackageSecrets(doc) {
+  if(!doc || typeof doc.jobs!=='object' || doc.jobs===null) return doc;
+  const jobs={};
+  for(const [name,job] of Object.entries(doc.jobs)) {
+    if(!job || !Array.isArray(job.steps)) {jobs[name]=job;continue;}
+    jobs[name]={...job,steps:job.steps.map(step=>{
+      if(!step || typeof step.uses!=='string' || !buildAction.test(step.uses) || !step.env || typeof step.env!=='object') return step;
+      const env={...step.env};
+      for(const key of PACKAGE_SECRETS) if(env[key]===`\${{ secrets.${key} }}`) delete env[key];
+      const kept={...step};
+      if(Object.keys(env).length===0) delete kept.env; else kept.env=env;
+      return kept;
+    })};
+  }
+  return {...doc,jobs};
+}
 function dedicatedSecret(step) {return typeof step.with?.key==='string' && /^\$\{\{ secrets\.[A-Z0-9_]+ \}\}$/.test(step.with.key);}
 /** Literal, case-insensitive runner labels; null when an expression or runner group hides the selection. */
 function runnerLabels(runsOn) {
@@ -65,7 +88,8 @@ function lintOidcJob(doc,name,job) {
   return true;
 }
 /** Lint the REQUIRED template tier, not an authority boundary or a substitute for repository access control. */
-export function lintWorkflow(doc) {
+export function lintWorkflow(input) {
+  const doc=withoutPackageSecrets(input);
   const triggers=typeof doc.on==='string'?[doc.on]:Array.isArray(doc.on)?doc.on:Object.keys(doc.on??{});
   requireThat(triggers.length>0 && triggers.every(x=>['push','release','workflow_dispatch'].includes(x)),'forbidden deployment trigger');
   requireThat(doc.permissions?.contents==='read' && Object.keys(doc.permissions).length===1,'minimal read-only permissions required');

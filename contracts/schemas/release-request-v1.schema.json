@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://deploy-agent.invalid/schemas/release-request/v1",
   "title": "release-request/v1",
-  "description": "Technical Specification v0.6.0 §F.3a (D-46). One website release: the signed body carries the manifest, the artifact carries the managed trees. Strict: unknown fields are rejected; a new field requires a new schema version. Parsed only from the signed raw bytes (≤ 64 KiB, depth ≤ 8). The parser additionally requires manifest.components to be sorted by type (plugin before theme) then slug bytes, with no duplicate (type, slug); JSON Schema cannot express that.",
+  "description": "Technical Specification v0.6.0 §F.3a (D-46). One website release: the signed body carries the manifest, the artifact carries the managed trees. Strict: unknown fields are rejected; a new field requires a new schema version, except an optional field that only a workflow the accepting plugin wrote ever sends (build.steps: workflow version 6, build step design §6). Parsed only from the signed raw bytes (≤ 64 KiB, depth ≤ 8). The parser additionally requires manifest.components to be sorted by type (plugin before theme) then slug bytes, with no duplicate (type, slug); JSON Schema cannot express that.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "request_id", "environment", "mapping", "artifact", "manifest"],
@@ -77,7 +77,25 @@
         "run_url": { "type": "string", "pattern": "^https://[\\x21-\\x7e]{1,500}$" },
         "workflow": { "type": "string", "pattern": "^[\\x20-\\x7e]{1,255}$" },
         "actor": { "type": "string", "pattern": "^[\\x21-\\x7e]{1,100}$" },
-        "created_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" }
+        "created_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" },
+        "steps": {
+          "description": "Build step design §6: each component the workflow built, with its tools and the Node and PHP versions they ran on. The parser additionally requires each (type, slug) once and in the manifest; node only with npm, yarn, pnpm or custom (required with the first three); php only with composer or custom (required with composer); tools without repeats.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "slug", "tools"],
+            "properties": {
+              "type": { "enum": ["plugin", "theme"] },
+              "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$" },
+              "tools": { "type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true, "items": { "enum": ["npm", "yarn", "pnpm", "composer", "custom"] } },
+              "node": { "type": "string", "pattern": "^[0-9]{1,4}(\\.[0-9]{1,4}){0,2}$" },
+              "php": { "type": "string", "pattern": "^[0-9]{1,2}\\.[0-9]{1,2}$" }
+            }
+          }
+        }
       }
     },
     "options": {

@@ -1,0 +1,39 @@
+name: Git Deploy build
+description: Plans and runs each plugin's and theme's build (npm, Yarn, pnpm, Composer) in the website workflow's build job, before packaging. No site access and no site key.
+inputs:
+  step:
+    description: plan (detect each component's build and set the outputs the workflow's cache and setup steps read) or run (run the planned commands)
+    required: true
+  path:
+    description: Repository checkout
+    default: .
+  root-path:
+    description: The gate's root_path output
+    required: true
+  scope:
+    description: The gate's scope output (JSON list)
+    required: true
+  excluded-components:
+    description: The gate's excluded_components output (JSON list)
+    default: '[]'
+  site-php:
+    description: The gate's site_php output; Composer installs on its major.minor
+    default: ''
+outputs:
+  builds:
+    description: '"true" when any component builds'
+  needs_node:
+    description: '"true" when a component builds with npm, Yarn, pnpm or its own commands'
+  node_version:
+    description: The one Node version of the run (a component's .git-deploy.json build.node, .nvmrc or .node-version, else 24)
+  needs_php:
+    description: '"true" when a component installs with Composer or runs its own commands'
+  php_version:
+    description: The site's PHP major.minor
+  cache_key:
+    description: 32 hex characters over every planned lock file
+  record:
+    description: Run step. Absolute path of build.json (git-deploy-build/1)
+runs:
+  using: node24
+  main: main.mjs

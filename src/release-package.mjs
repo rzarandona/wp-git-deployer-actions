@@ -19,8 +19,8 @@ import { ignored, validatePackage, zip, zipNamed } from './package.mjs';
  */
 /** A component slug (spec §I.2), and so the name of a parent theme a child theme's `Template` header can name. */
 export const slugPattern = /^[a-z0-9][a-z0-9._-]{0,99}$/;
-const PROTECTED_SLUGS = ['deploy-agent', 'dagent-guard'];
-const DROP_IN_NAMES = ['advanced-cache', 'db', 'db-error', 'install', 'maintenance', 'object-cache', 'php-error', 'fatal-error-handler',
+export const PROTECTED_SLUGS = ['deploy-agent', 'dagent-guard'];
+export const DROP_IN_NAMES = ['advanced-cache', 'db', 'db-error', 'install', 'maintenance', 'object-cache', 'php-error', 'fatal-error-handler',
   'sunrise', 'blog-deleted', 'blog-inactive', 'blog-suspended'];
 const EFFECTS = ['none', 'backward_compatible', 'unknown', 'irreversible'];
 const MAX_FILE = 128 * 1024 * 1024;
@@ -105,7 +105,7 @@ function collect(directory, patterns, label) {
   return kept.sort(byBytes);
 }
 
-function header(bytes, name) { return new RegExp(`^[ \\t\\/*#@]*${name}\\s*:`, 'mi').test(bytes.toString('utf8')); }
+export function header(bytes, name) { return new RegExp(`^[ \\t\\/*#@]*${name}\\s*:`, 'mi').test(bytes.toString('utf8')); }
 /** A header value as WordPress reads it: the rest of the line, without a closing comment or PHP tag (_cleanup_header_comment). */
 function headerValue(bytes, name) {
   const value = new RegExp(`^[ \\t\\/*#@]*${name}\\s*:\\s*([^\\r\\n]+)`, 'mi').exec(bytes.toString('utf8'))?.[1];
@@ -122,12 +122,41 @@ function databaseEffect(directory, fallback, label) {
   return effect;
 }
 
-function parseList(value, name) {
+export function parseList(value, name) {
   if (Array.isArray(value)) return value;
   let parsed;
   try { parsed = JSON.parse(value); } catch { throw new Error(`${name} must be a JSON list`); }
   requireThat(Array.isArray(parsed) && parsed.every(x => typeof x === 'string'), `${name} must be a JSON list of strings`);
   return parsed;
+}
+
+const TOOLS = ['npm', 'yarn', 'pnpm', 'composer', 'custom'];
+const NODE_TOOLS = ['npm', 'yarn', 'pnpm', 'custom'];
+
+/**
+ * The release's build steps (build step design §6) from the build job's git-deploy-build/1 record: each built component the
+ * release holds, in manifest order, with its tools and the Node and PHP versions they ran on (Node for npm, Yarn, pnpm and
+ * its own commands; PHP for Composer, and for its own commands when the run had PHP). Lock hashes and commands stay in the
+ * job summary: the signed request has a 64 KiB budget.
+ */
+export function buildSteps(path, manifest) {
+  let record;
+  try { record = JSON.parse(readFileSync(path, 'utf8')); } catch { throw new Error('the build record cannot be read'); }
+  requireThat(record?.format === 'git-deploy-build/1' && Array.isArray(record.components), 'the build record is not git-deploy-build/1');
+  const node = record.node ?? null; const php = record.php ?? null;
+  requireThat(node === null || (typeof node === 'string' && /^[0-9]{1,4}(\.[0-9]{1,4}){0,2}$/.test(node)), 'the build record names an invalid Node version');
+  requireThat(php === null || (typeof php === 'string' && /^[0-9]{1,2}\.[0-9]{1,2}$/.test(php)), 'the build record names an invalid PHP version');
+  const built = new Map();
+  for (const c of record.components) {
+    const tools = c?.tools;
+    requireThat(Array.isArray(tools) && tools.length > 0 && tools.every(t => TOOLS.includes(t)) && new Set(tools).size === tools.length, 'the build record names an unknown tool');
+    const usesNode = tools.some(t => NODE_TOOLS.includes(t));
+    requireThat(node !== null || !usesNode, 'the build record has a Node build without a Node version');
+    requireThat(php !== null || !tools.includes('composer'), 'the build record has a Composer install without a PHP version');
+    built.set(`${c.type}:${c.slug}`, { tools: [...tools], ...(usesNode ? { node } : {}),
+      ...(php !== null && (tools.includes('composer') || tools.includes('custom')) ? { php } : {}) });
+  }
+  return manifest.filter(c => built.has(`${c.type}:${c.slug}`)).map(c => ({ type: c.type, slug: c.slug, ...built.get(`${c.type}:${c.slug}`) }));
 }
 
 export function packageRelease(options, { validate = validatePackage, log = () => {}, now = Date.now } = {}) {
@@ -224,8 +253,10 @@ export function packageRelease(options, { validate = validatePackage, log = () =
   const manifest = components.map(c => ({ type: c.type, slug: c.slug, tree_sha256: treeIndex(c.files).sha256,
     ...(c.version !== undefined ? { version: c.version } : {}), database_effect: c.effect }));
   const env = options.context ?? process.env;
+  const steps = options.buildRecord ? buildSteps(options.buildRecord, manifest) : [];
   const info = { schema: 'git-deploy-release-info/1', artifact: { format: 'wp-release-zip/v1', file: 'release.zip', sha256, size: archive.length },
-    root_path: rootPath, exclusions_sha256: options.exclusionsSha256, commit_sha: env.GITHUB_SHA ?? null, manifest: { components: manifest } };
+    root_path: rootPath, exclusions_sha256: options.exclusionsSha256, commit_sha: env.GITHUB_SHA ?? null, manifest: { components: manifest },
+    ...(steps.length > 0 ? { build_steps: steps } : {}) };
   const artifactPath = join(output, 'release.zip');
   const infoPath = join(output, 'release-info.json');
   let wroteArtifact = false;
