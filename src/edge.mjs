@@ -38,14 +38,14 @@ export async function edgeCheck(options, {fetch: fetchRequest=globalThis.fetch}=
   }
   let cap=options.cap;
   if(cap===undefined) {
-    const discovery=await request('/deploy-agent/v1/agent');
+    const discovery=await request('/wp-git-deployer/v1/agent');
     if(!discovery.ok) { await discovery.body?.cancel(); throw new EdgeCheckError('discovery', 'edge discovery refused'); }
     cap=(await discovery.json()).limits?.edge_cap_bytes;
   }
   if(!validCap(cap)) throw new EdgeCheckError('discovery', 'invalid edge cap');
   const size=cap+1024*1024;
   let response;
-  try { response=await request('/deploy-agent/v1/edge-canary',{method:'POST',oversize:true,size}); }
+  try { response=await request('/wp-git-deployer/v1/edge-canary',{method:'POST',oversize:true,size}); }
   catch(error) {
     // A server that refuses early may close the connection while the body is still being sent. With no answer at
     // all, nothing proves where the upload was stopped.
@@ -59,7 +59,7 @@ export async function edgeCheck(options, {fetch: fetchRequest=globalThis.fetch}=
     throw new EdgeCheckError('reached_php', 'edge is not proven: the oversize test reached WordPress', {cap, status:response.status});
   }
   if(response.status!==413) throw new EdgeCheckError('not_refused', 'edge is not proven: expected a non-PHP 413', {cap, status:response.status});
-  const report=await request('/deploy-agent/v1/edge-report',{method:'POST',bytes:Buffer.from(JSON.stringify({result:'rejected_before_php',status:413,bytes_sent:size}))});
+  const report=await request('/wp-git-deployer/v1/edge-report',{method:'POST',bytes:Buffer.from(JSON.stringify({result:'rejected_before_php',status:413,bytes_sent:size}))});
   if(!report.ok) {
     let code=null; try { code=(await report.json())?.code ?? null; } catch {}
     throw new EdgeCheckError('report_refused', 'edge report refused by agent', {cap, status:report.status, code});

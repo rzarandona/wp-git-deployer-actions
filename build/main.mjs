@@ -20,7 +20,7 @@ try {
   } else if (!plan.builds) {
     log('Nothing to build.');
   } else {
-    const result = await runBuild(plan, { log, directory: join(process.env.RUNNER_TEMP ?? tmpdir(), 'git-deploy-build') });
+    const result = await runBuild(plan, { log, directory: join(process.env.RUNNER_TEMP ?? tmpdir(), 'wp-git-deployer-build') });
     core.summary(buildSummary(plan));
     core.setOutput('record', result.record);
   }

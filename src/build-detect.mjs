@@ -48,13 +48,13 @@ function fileNode(exists, read, label) {
   return null;
 }
 
-/** `.git-deploy.json`'s `build`: undefined when it says nothing, false for no build, else its commands and Node. */
+/** `.wp-git-deployer.json`'s `build`: undefined when it says nothing, false for no build, else its commands and Node. */
 function override(exists, read, label) {
-  if (!exists('.git-deploy.json')) return undefined;
-  const doc = object(read, '.git-deploy.json', label);
+  if (!exists('.wp-git-deployer.json')) return undefined;
+  const doc = object(read, '.wp-git-deployer.json', label);
   if (!Object.hasOwn(doc, 'build')) return undefined;
   const build = doc.build;
-  const where = `${label}/.git-deploy.json: `;
+  const where = `${label}/.wp-git-deployer.json: `;
   if (build === false) return false;
   if (!isObject(build)) throw new BuildRefusal('bad_override', `${where}build must be false or an object with commands.`);
   if (Object.keys(build).some(key => key !== 'commands' && key !== 'node')) throw new BuildRefusal('bad_override', `${where}build has an unknown key.`);

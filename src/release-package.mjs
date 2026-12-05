@@ -19,7 +19,7 @@ import { ignored, validatePackage, zip, zipNamed } from './package.mjs';
  */
 /** A component slug (spec §I.2), and so the name of a parent theme a child theme's `Template` header can name. */
 export const slugPattern = /^[a-z0-9][a-z0-9._-]{0,99}$/;
-export const PROTECTED_SLUGS = ['deploy-agent', 'dagent-guard'];
+export const PROTECTED_SLUGS = ['wp-git-deployer', 'wpgd-guard'];
 export const DROP_IN_NAMES = ['advanced-cache', 'db', 'db-error', 'install', 'maintenance', 'object-cache', 'php-error', 'fatal-error-handler',
   'sunrise', 'blog-deleted', 'blog-inactive', 'blog-suspended'];
 const EFFECTS = ['none', 'backward_compatible', 'unknown', 'irreversible'];
@@ -114,11 +114,11 @@ function headerValue(bytes, name) {
 
 function databaseEffect(directory, fallback, label) {
   let text;
-  try { text = readFileSync(join(directory, '.git-deploy.json'), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
+  try { text = readFileSync(join(directory, '.wp-git-deployer.json'), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return fallback; throw error; }
   let effect;
-  try { effect = JSON.parse(text)?.deploy?.database_effect; } catch { throw new Error(`${label}/.git-deploy.json is not valid JSON`); }
+  try { effect = JSON.parse(text)?.deploy?.database_effect; } catch { throw new Error(`${label}/.wp-git-deployer.json is not valid JSON`); }
   if (effect === undefined) return fallback;
-  requireThat(EFFECTS.includes(effect), `${label}/.git-deploy.json: deploy.database_effect must be one of ${EFFECTS.join(', ')}`);
+  requireThat(EFFECTS.includes(effect), `${label}/.wp-git-deployer.json: deploy.database_effect must be one of ${EFFECTS.join(', ')}`);
   return effect;
 }
 
@@ -134,7 +134,7 @@ const TOOLS = ['npm', 'yarn', 'pnpm', 'composer', 'custom'];
 const NODE_TOOLS = ['npm', 'yarn', 'pnpm', 'custom'];
 
 /**
- * The release's build steps (build step design §6) from the build job's git-deploy-build/1 record: each built component the
+ * The release's build steps (build step design §6) from the build job's wp-git-deployer-build/1 record: each built component the
  * release holds, in manifest order, with its tools and the Node and PHP versions they ran on (Node for npm, Yarn, pnpm and
  * its own commands; PHP for Composer, and for its own commands when the run had PHP). Lock hashes and commands stay in the
  * job summary: the signed request has a 64 KiB budget.
@@ -142,7 +142,7 @@ const NODE_TOOLS = ['npm', 'yarn', 'pnpm', 'custom'];
 export function buildSteps(path, manifest) {
   let record;
   try { record = JSON.parse(readFileSync(path, 'utf8')); } catch { throw new Error('the build record cannot be read'); }
-  requireThat(record?.format === 'git-deploy-build/1' && Array.isArray(record.components), 'the build record is not git-deploy-build/1');
+  requireThat(record?.format === 'wp-git-deployer-build/1' && Array.isArray(record.components), 'the build record is not wp-git-deployer-build/1');
   const node = record.node ?? null; const php = record.php ?? null;
   requireThat(node === null || (typeof node === 'string' && /^[0-9]{1,4}(\.[0-9]{1,4}){0,2}$/.test(node)), 'the build record names an invalid Node version');
   requireThat(php === null || (typeof php === 'string' && /^[0-9]{1,2}\.[0-9]{1,2}$/.test(php)), 'the build record names an invalid PHP version');
@@ -209,7 +209,7 @@ export function packageRelease(options, { validate = validatePackage, log = () =
       }
       requireThat(slugPattern.test(slug), `${label}: the directory name is not a valid slug (lowercase letters, digits, dot, underscore, hyphen)`);
       if (leftOut.has(`${type}:${slug}`)) { notes.push(`${label}: left out by the site mapping`); continue; }
-      if (PROTECTED_SLUGS.includes(slug) || (type === 'plugin' && DROP_IN_NAMES.includes(slug))) { notes.push(`${label}: never deployed by Git Deploy (left out)`); continue; }
+      if (PROTECTED_SLUGS.includes(slug) || (type === 'plugin' && DROP_IN_NAMES.includes(slug))) { notes.push(`${label}: never deployed by WP Git Deployer (left out)`); continue; }
       const version = headerValue(main.bytes, 'Version');
       components.push({ type, slug, directory, files, main: main.name, label,
         version: version !== undefined && /^[\x20-\x7e]{1,64}$/.test(version) ? version : undefined,
@@ -223,7 +223,7 @@ export function packageRelease(options, { validate = validatePackage, log = () =
 
   // §I.2 per component, in CI: the accepted validator over each component's own tree.
   const parents = [...new Set([...(options.installedParents ?? []), ...components.filter(c => c.type === 'theme').map(c => c.slug)])];
-  const scratch = mkdtempSync(join(options.scratch ?? tmpdir(), 'dagent-release-check-'));
+  const scratch = mkdtempSync(join(options.scratch ?? tmpdir(), 'wpgd-release-check-'));
   try {
     for (const component of components) {
       const bytes = zip(component.files, component.slug);
@@ -254,7 +254,7 @@ export function packageRelease(options, { validate = validatePackage, log = () =
     ...(c.version !== undefined ? { version: c.version } : {}), database_effect: c.effect }));
   const env = options.context ?? process.env;
   const steps = options.buildRecord ? buildSteps(options.buildRecord, manifest) : [];
-  const info = { schema: 'git-deploy-release-info/1', artifact: { format: 'wp-release-zip/v1', file: 'release.zip', sha256, size: archive.length },
+  const info = { schema: 'wp-git-deployer-release-info/1', artifact: { format: 'wp-release-zip/v1', file: 'release.zip', sha256, size: archive.length },
     root_path: rootPath, exclusions_sha256: options.exclusionsSha256, commit_sha: env.GITHUB_SHA ?? null, manifest: { components: manifest },
     ...(steps.length > 0 ? { build_steps: steps } : {}) };
   const artifactPath = join(output, 'release.zip');

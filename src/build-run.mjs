@@ -24,9 +24,9 @@ export class BuildFailed extends Error {
   constructor(title, message) { super(message); this.name = 'BuildFailed'; this.title = title; }
 }
 
-/** The one folder the workflow's cache step saves and restores (`~/.cache/git-deploy-build`). */
+/** The one folder the workflow's cache step saves and restores (`~/.cache/wp-git-deployer-build`). */
 export function cacheDirectory(env) {
-  return join(env.HOME ?? homedir(), '.cache', 'git-deploy-build');
+  return join(env.HOME ?? homedir(), '.cache', 'wp-git-deployer-build');
 }
 
 /**
@@ -134,7 +134,7 @@ export async function runBuild(plan, { env = process.env, run = bash, log = () =
       }
     } finally { log('::endgroup::'); }
   }
-  const record = { format: 'git-deploy-build/1', node: plan.needsNode ? plan.nodeVersion : null, php: plan.needsPhp ? plan.phpVersion : null,
+  const record = { format: 'wp-git-deployer-build/1', node: plan.needsNode ? plan.nodeVersion : null, php: plan.needsPhp ? plan.phpVersion : null,
     components: plan.components.map(c => ({ type: c.type, slug: c.slug, tools: c.tools, commands: c.commands, locks: c.lockHashes })) };
   mkdirSync(directory, { recursive: true });
   const path = join(directory, 'build.json');
@@ -147,6 +147,6 @@ export function buildSummary(plan) {
   const cell = text => '`' + text.replaceAll('|', '\\|').replaceAll('`', "'") + '`';
   const versions = [plan.needsNode ? `Node ${plan.nodeVersion}` : '', plan.needsPhp ? `PHP ${plan.phpVersion}` : ''].filter(Boolean).join(', ');
   const rows = plan.components.map(c => `| ${c.type} ${c.slug} | ${c.tools.map(t => TOOL_NAMES[t]).join(', ')} | ${c.commands.map(cell).join('<br>')} |`);
-  return `### Git Deploy build\n\nBuilt with ${versions}.\n\n| Plugin or theme | Tools | Commands |\n|---|---|---|\n${rows.join('\n')}\n`
+  return `### WP Git Deployer build\n\nBuilt with ${versions}.\n\n| Plugin or theme | Tools | Commands |\n|---|---|---|\n${rows.join('\n')}\n`
     + (plan.notices.length > 0 ? `\nDeployed as committed:\n\n${plan.notices.map(n => `- ${n}`).join('\n')}\n` : '');
 }

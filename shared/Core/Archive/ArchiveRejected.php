@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace DeployAgent\Core\Archive;
+namespace WpGitDeployer\Core\Archive;
 
-use DeployAgent\Core\Errors\ErrorCode;
+use WpGitDeployer\Core\Errors\ErrorCode;
 
 final class ArchiveRejected extends \RuntimeException
 {

@@ -88,7 +88,7 @@ export function packageComponent(options,{validate=validatePackage}={}) {
   let wroteArtifact=false;let wroteInfo=false;
   try {
     writeFileSync(artifact,archive,{flag:'wx'});wroteArtifact=true;
-    validate(artifact,hash,{slug:options.slug,component:options.type,plugin_file:main??'',allow_server_config:false,protected_slugs:['deploy-agent'],target_root:'/srv/site/public/wp-content',site_php:options.sitePhp??'8.2',site_wordpress:options.siteWordpress??'6.6',installed_parents:options.installedParents??[]});
+    validate(artifact,hash,{slug:options.slug,component:options.type,plugin_file:main??'',allow_server_config:false,protected_slugs:['wp-git-deployer'],target_root:'/srv/site/public/wp-content',site_php:options.sitePhp??'8.2',site_wordpress:options.siteWordpress??'6.6',installed_parents:options.installedParents??[]});
     const env=options.context??process.env;
     const source={provider:'github'};for(const [field,key] of Object.entries({repository:'GITHUB_REPOSITORY',repository_id:'GITHUB_REPOSITORY_ID',ref:'GITHUB_REF',commit_sha:'GITHUB_SHA'})) if(env[key]) source[field]=env[key];
     source.path=options.sourcePath??'.';

@@ -29,7 +29,7 @@ export function deploymentSummary(resource,{siteUrl,packagedVersion}={}) {
   const state = resource.state === 'ROLLED_BACK' ? `rolled back — ${recovery.application === 'operational' ? 'operational' : 'needs attention'}` : resource.state;
   let link='';
   try {const url=new URL(siteUrl);if(url.protocol==='https:' && !url.username && !url.password) link=`\n\nWordPress: <${escape(url.href)}>`;}catch{}
-  return `### Git Deploy\n\nDeployment: ${escape(resource.number ?? resource.id)}\n\nResult: ${escape(state)}\n\nComponent version (server reported): ${escape(resource.component_version)}\n\nPackaged version (asserted): ${escape(packagedVersion)}\n\nCommit: ${escape(resource.source?.commit_sha)}\n\nRecovery filesystem: ${escape(recovery.filesystem)}; database: ${escape(recovery.database)}; application: ${escape(recovery.application)}${link}\n\nDatabase and external side effects are never claimed to be reversed.\n`;
+  return `### WP Git Deployer\n\nDeployment: ${escape(resource.number ?? resource.id)}\n\nResult: ${escape(state)}\n\nComponent version (server reported): ${escape(resource.component_version)}\n\nPackaged version (asserted): ${escape(packagedVersion)}\n\nCommit: ${escape(resource.source?.commit_sha)}\n\nRecovery filesystem: ${escape(recovery.filesystem)}; database: ${escape(recovery.database)}; application: ${escape(recovery.application)}${link}\n\nDatabase and external side effects are never claimed to be reversed.\n`;
 }
 
 /** Accepted machine API only. Read-only readiness is diagnostic, never mutation authority. */
@@ -77,18 +77,18 @@ export async function deploy(options, ports={}) {
     }
   }
   try {
-    const agent=await call('/deploy-agent/v1/agent',{retry:true});
+    const agent=await call('/wp-git-deployer/v1/agent',{retry:true});
     requireThat(agent.environment===options.environment,'agent environment mismatch');
     requireThat(agent.schemas?.deploy_request?.includes('deploy-request/v1') && agent.schemas?.artifact?.includes('wp-component-zip/v1'),'unsupported agent schema');
     const limit=agent.limits?.compressed_artifact_bytes;
     requireThat(Number.isSafeInteger(limit) && options.artifact.length<=limit,'artifact exceeds agent limit');
     requireThat(Number.isSafeInteger(agent.server_time) && Math.abs(Math.floor(Date.now()/1000)-agent.server_time)<=60,'agent clock skew');
-    resource=await call('/deploy-agent/v1/deployments',{method:'POST',bytes:body,retry:true});
+    resource=await call('/wp-git-deployer/v1/deployments',{method:'POST',bytes:body,retry:true});
     id=resource.number ?? resource.id;
     requireThat(Number.isSafeInteger(id) && id>0,'invalid deployment number');
-    if (resource.artifact?.upload_required===true) resource=await call(`/deploy-agent/v1/deployments/${id}/artifact`,{method:'POST',bytes:options.artifact,upload:true,retry:true});
+    if (resource.artifact?.upload_required===true) resource=await call(`/wp-git-deployer/v1/deployments/${id}/artifact`,{method:'POST',bytes:options.artifact,upload:true,retry:true});
     while (!terminal.has(resource.state)) {
-      resource=await call(`/deploy-agent/v1/deployments/${id}`,{query:{events_after:String(after)},retry:true});
+      resource=await call(`/wp-git-deployer/v1/deployments/${id}`,{query:{events_after:String(after)},retry:true});
       for (const event of resource.events ?? []) {
         requireThat(Number.isSafeInteger(event.seq) && event.seq>after,'invalid event sequence');
         after=event.seq; log(`event: ${safe(event.message)}`);
@@ -102,12 +102,12 @@ export async function deploy(options, ports={}) {
     const localFailure=!terminal.has(resource?.state);
     if (id && localFailure) {
       try {
-        const cancelled=await call(`/deploy-agent/v1/deployments/${id}/cancel`,{method:'POST',end:now()+10000});
+        const cancelled=await call(`/wp-git-deployer/v1/deployments/${id}/cancel`,{method:'POST',end:now()+10000});
         if((cancelled.number??cancelled.id)===id) resource=cancelled;
       }
       catch {log('cancel: server did not confirm cancellation; inspect deployment status');}
     }
-    if(localFailure) summary(`### Git Deploy client stopped\n\nRequest: ${escape(requestId)}\n\nLast observed state: ${escape(resource?.state)}\n\nCancellation is confirmed only if the last observed state is CANCELLED. Filesystem and database outcomes are not inferred from a client error.\n`);
+    if(localFailure) summary(`### WP Git Deployer client stopped\n\nRequest: ${escape(requestId)}\n\nLast observed state: ${escape(resource?.state)}\n\nCancellation is confirmed only if the last observed state is CANCELLED. Filesystem and database outcomes are not inferred from a client error.\n`);
     throw error;
   }
 }

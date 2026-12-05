@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace DeployAgent\Core\Archive;
+namespace WpGitDeployer\Core\Archive;
 
-use DeployAgent\Core\Errors\ErrorCode;
-use DeployAgent\Core\Ports\LibzipReader;
-use DeployAgent\Core\Ports\ZipReader;
+use WpGitDeployer\Core\Errors\ErrorCode;
+use WpGitDeployer\Core\Ports\LibzipReader;
+use WpGitDeployer\Core\Ports\ZipReader;
 use Normalizer;
 
 /** Enforces the complete normative package policy and two-parser agreement. */
@@ -167,7 +167,7 @@ final class PackageValidator
         if ($snapshot) {
             try {
                 (new SnapshotProfileValidator())->validateName(\rtrim($name, '/'), (string) $context['target_root']);
-            } catch (\DeployAgent\Core\Errors\AgentException) {
+            } catch (\WpGitDeployer\Core\Errors\AgentException) {
                 $this->reject('unsafe path segment');
             }
             return;

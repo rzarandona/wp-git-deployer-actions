@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace DeployAgent\Core\Archive;
+namespace WpGitDeployer\Core\Archive;
 
 final class ValidatedPackage
 {

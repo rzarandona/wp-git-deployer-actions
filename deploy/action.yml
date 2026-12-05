@@ -1,17 +1,17 @@
-name: Git Deploy
-description: Authenticated deployment through the Git Deploy machine API
+name: WP Git Deployer
+description: Authenticated deployment through the WP Git Deployer machine API
 inputs:
   mode:
     description: component (one plugin or theme, dak1 key) or website (a website release, GitHub OIDC, no stored secret)
     default: component
   site-url:
-    description: Canonical WordPress URL (website mode defaults to the GIT_DEPLOY_SITE environment variable)
+    description: Canonical WordPress URL (website mode defaults to the WP_GIT_DEPLOYER_SITE environment variable)
     required: false
   key:
     description: Component mode only, and required there. Dedicated dak1 credential from GitHub secrets
     required: false
   credential:
-    description: Website mode only. The site's OIDC credential id (a ULID; defaults to the GIT_DEPLOY_CREDENTIAL environment variable)
+    description: Website mode only. The site's OIDC credential id (a ULID; defaults to the WP_GIT_DEPLOYER_CREDENTIAL environment variable)
     required: false
   dispatch-request-id:
     description: Website workflow_dispatch only, required there. One-use site-issued request id (lowercase hex32)

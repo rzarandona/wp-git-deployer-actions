@@ -1,4 +1,4 @@
-name: Git Deploy edge check
+name: WP Git Deployer edge check
 description: Prove an upstream body rejection on the canonical deployment path
 inputs:
   site-url:

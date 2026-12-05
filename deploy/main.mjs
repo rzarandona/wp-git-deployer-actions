@@ -11,7 +11,7 @@ if(mode==='website') {
   // Website mode (spec §K.1 release mode): no stored secret; each request carries a fresh GitHub OIDC token.
   try {
     const artifact=core.getInput('artifact',{required:true});
-    const result=await deployRelease({siteUrl:core.getInput('site-url')||process.env.GIT_DEPLOY_SITE||'',credential:core.getInput('credential')||process.env.GIT_DEPLOY_CREDENTIAL||'',
+    const result=await deployRelease({siteUrl:core.getInput('site-url')||process.env.WP_GIT_DEPLOYER_SITE||'',credential:core.getInput('credential')||process.env.WP_GIT_DEPLOYER_CREDENTIAL||'',
       // A version 2 build's packed lines travel beside release.zip; a version 1 build has none.
       artifact:readFileSync(artifact),progressPath:join(dirname(artifact),'progress.json'),releaseInfo:JSON.parse(readFileSync(core.getInput('release-info',{required:true}),'utf8')),
       environment:core.getInput('environment',{required:true}),mode:core.getInput('release-mode',{required:true}),mappingEpoch:core.getInput('mapping-epoch',{required:true}),
@@ -20,7 +20,7 @@ if(mode==='website') {
       {log:text=>process.stdout.write(`${text}\n`),summary:core.summary,mask:token=>core.setSecret(token)});
     core.setOutput('deployment',result.number??result.id);core.setOutput('state',result.state);
   } catch(error) {
-    process.stderr.write(`Git Deploy website release failed: ${redactTokens(error?.message).replace(/[\x00-\x1f\x7f]/g,' ')}\n`);process.exitCode=1;
+    process.stderr.write(`WP Git Deployer website release failed: ${redactTokens(error?.message).replace(/[\x00-\x1f\x7f]/g,' ')}\n`);process.exitCode=1;
   }
 } else if(mode==='component') {
   try {
@@ -32,6 +32,6 @@ if(mode==='website') {
     core.setOutput('deployment',result.number??result.id);core.setOutput('state',result.state);
   } catch {
     // The library's summaries/events carry safe status. Never dump input or transport errors containing secrets.
-    process.stderr.write('Git Deploy failed; inspect the deployment status and safe job summary.\n');process.exitCode=1;
+    process.stderr.write('WP Git Deployer failed; inspect the deployment status and safe job summary.\n');process.exitCode=1;
   }
-} else {process.stderr.write('Git Deploy: mode must be component or website.\n');process.exitCode=1;}
+} else {process.stderr.write('WP Git Deployer: mode must be component or website.\n');process.exitCode=1;}

@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Build lines of the v2 website workflow (UI polish E-10). The site receives them at `POST /deploy-agent/v1/runs/progress`
+ * Build lines of the v2 website workflow (UI polish E-10). The site receives them at `POST /wp-git-deployer/v1/runs/progress`
  * (E-11, RunProgressBatch) and keeps them with the run.
  *
  * - The package action (input progress "true") records one `packed` event per packaged component, with the runner's clock,
@@ -16,7 +16,7 @@ import { join } from 'node:path';
  * line posted again is recognised by the site as one line.
  */
 export const PROGRESS_FILE = 'progress.json';
-export const PROGRESS_ROUTE = '/deploy-agent/v1/runs/progress';
+export const PROGRESS_ROUTE = '/wp-git-deployer/v1/runs/progress';
 /** The site's limits: 50 events per request, 64 KiB per body. */
 export const MAX_EVENTS = 50;
 const MAX_BYTES = 65536;

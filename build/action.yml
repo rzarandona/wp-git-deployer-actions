@@ -1,4 +1,4 @@
-name: Git Deploy build
+name: WP Git Deployer build
 description: Plans and runs each plugin's and theme's build (npm, Yarn, pnpm, Composer) in the website workflow's build job, before packaging. No site access and no site key.
 inputs:
   step:
@@ -25,7 +25,7 @@ outputs:
   needs_node:
     description: '"true" when a component builds with npm, Yarn, pnpm or its own commands'
   node_version:
-    description: The one Node version of the run (a component's .git-deploy.json build.node, .nvmrc or .node-version, else 24)
+    description: The one Node version of the run (a component's .wp-git-deployer.json build.node, .nvmrc or .node-version, else 24)
   needs_php:
     description: '"true" when a component installs with Composer or runs its own commands'
   php_version:
@@ -33,7 +33,7 @@ outputs:
   cache_key:
     description: 32 hex characters over every planned lock file
   record:
-    description: Run step. Absolute path of build.json (git-deploy-build/1)
+    description: Run step. Absolute path of build.json (wp-git-deployer-build/1)
 runs:
   using: node24
   main: main.mjs

@@ -1,5 +1,5 @@
 {
-  "name": "git-deploy-actions",
+  "name": "wp-git-deployer-actions",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },

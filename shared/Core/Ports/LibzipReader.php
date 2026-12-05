@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace DeployAgent\Core\Ports;
+namespace WpGitDeployer\Core\Ports;
 
 final class LibzipReader implements ZipReader
 {

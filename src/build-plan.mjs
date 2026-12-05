@@ -55,7 +55,7 @@ export function planBuild({ path = '.', rootPath, scope, excludedComponents = '[
   // Composer needs the site's PHP; custom commands get it when it is known and run without PHP when it is not.
   const php = /^([0-9]+)\.([0-9]+)/.exec(sitePhp ?? '');
   const composer = components.some(c => c.tools.includes('composer'));
-  if (composer && php === null) throw new BuildRefusal('no_php', "The site's PHP version is unknown, so Composer cannot run on GitHub. Open WP Git Deploy on the site, then run the workflow again.");
+  if (composer && php === null) throw new BuildRefusal('no_php', "The site's PHP version is unknown, so Composer cannot run on GitHub. Open WP Git Deployer on the site, then run the workflow again.");
   const needsPhp = php !== null && components.some(c => c.tools.some(t => PHP_TOOLS.includes(t)));
   const hash = createHash('sha256');
   for (const c of components) for (const lock of c.lockHashes) hash.update(`${c.type}s/${c.slug}/${lock.file}\n${lock.sha256}\n`);

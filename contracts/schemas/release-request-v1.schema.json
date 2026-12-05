@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://deploy-agent.invalid/schemas/release-request/v1",
+  "$id": "https://wp-git-deployer.invalid/schemas/release-request/v1",
   "title": "release-request/v1",
   "description": "Technical Specification v0.6.0 §F.3a (D-46). One website release: the signed body carries the manifest, the artifact carries the managed trees. Strict: unknown fields are rejected; a new field requires a new schema version, except an optional field that only a workflow the accepting plugin wrote ever sends (build.steps: workflow version 6, build step design §6). Parsed only from the signed raw bytes (≤ 64 KiB, depth ≤ 8). The parser additionally requires manifest.components to be sorted by type (plugin before theme) then slug bytes, with no duplicate (type, slug); JSON Schema cannot express that.",
   "type": "object",

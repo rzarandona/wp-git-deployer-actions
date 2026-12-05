@@ -10,7 +10,7 @@
 
 declare(strict_types=1);
 
-namespace DeployAgent\Core\Errors;
+namespace WpGitDeployer\Core\Errors;
 
 enum ErrorCode: string
 {
@@ -114,11 +114,11 @@ enum ErrorCode: string
     case CONFIRMATION_REJECTED = 'CONFIRMATION_REJECTED';
     /** A lock file whose mode, group or owner cannot be established or verified (§I.7.1). */
     case LOCK_METADATA_INVALID = 'LOCK_METADATA_INVALID';
-    /** DAGENT_LOCK_OWNER is missing where required, does not resolve to exactly one usable non-root account, or differs from the recorded lock owner (§I.7.1 v0.4.16). */
+    /** WPGD_LOCK_OWNER is missing where required, does not resolve to exactly one usable non-root account, or differs from the recorded lock owner (§I.7.1 v0.4.16). */
     case LOCK_OWNER_INVALID = 'LOCK_OWNER_INVALID';
     /** A root-started process could not permanently drop to the lock owner, or reached agent filesystem paths without doing so (§I.7.1 R1, v0.4.16). */
     case PRIVILEGE_DROP_FAILED = 'PRIVILEGE_DROP_FAILED';
-    /** A root-started activation of Git Deploy that is not provably `wp plugin activate deploy-agent` alone: refused before R1, because the drop would re-identify the rest of the command (§I.7.1 v0.4.16). */
+    /** A root-started activation of WP Git Deployer that is not provably `wp plugin activate wp-git-deployer` alone: refused before R1, because the drop would re-identify the rest of the command (§I.7.1 v0.4.16). */
     case ROOT_BULK_ACTIVATION_REFUSED = 'ROOT_BULK_ACTIVATION_REFUSED';
     /** A required audit row cannot be written, so the audited action is not taken. */
     case AUDIT_UNAVAILABLE = 'AUDIT_UNAVAILABLE';

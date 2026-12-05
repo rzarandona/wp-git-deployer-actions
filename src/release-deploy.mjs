@@ -18,7 +18,7 @@ const terminal = new Set(['SUCCEEDED', 'FAILED', 'ROLLED_BACK', 'ROLLBACK_FAILED
 function requireThat(condition, message) { if (!condition) throw new Error(message); }
 const byBytes = (a, b) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
 
-/** The workflow file path from GITHUB_WORKFLOW_REF (`{owner}/{repo}/.github/workflows/git-deploy.yml@refs/heads/main`). */
+/** The workflow file path from GITHUB_WORKFLOW_REF (`{owner}/{repo}/.github/workflows/wp-git-deployer.yml@refs/heads/main`). */
 function workflowPath(env) {
   const ref = env.GITHUB_WORKFLOW_REF;
   const repository = env.GITHUB_REPOSITORY;
@@ -35,7 +35,7 @@ function workflowPath(env) {
 export function buildReleaseRequest({ releaseInfo, mappingEpoch, exclusionsSha256, environment, mode, dispatchRequestId, dispatchCommit, env = process.env }) {
   const binding = websiteDispatch({ dispatchRequestId, dispatchCommit, env });
   requireThat(mode === 'preview' || mode === 'apply', 'the release mode must be preview or apply');
-  requireThat(releaseInfo?.schema === 'git-deploy-release-info/1', 'release-info.json is not a website release');
+  requireThat(releaseInfo?.schema === 'wp-git-deployer-release-info/1', 'release-info.json is not a website release');
   requireThat(releaseInfo.exclusions_sha256 === exclusionsSha256, 'the build applied another exclusion list than the gate read');
   const epoch = typeof mappingEpoch === 'string' && /^[1-9][0-9]{0,15}$/.test(mappingEpoch) ? Number(mappingEpoch) : mappingEpoch;
   requireThat(Number.isSafeInteger(epoch) && epoch >= 1, 'invalid mapping epoch');
@@ -81,7 +81,7 @@ export function releaseSummary(resource, { mode, commit } = {}) {
   const plan = resource?.release?.plan;
   const recovery = resource?.recovery ?? {};
   const state = resource?.state === 'ROLLED_BACK' ? `rolled back — ${recovery.application === 'operational' ? 'operational' : 'needs attention'}` : resource?.state;
-  const lines = [`### Git Deploy website ${mode === 'preview' ? 'preview' : 'release'}`, '',
+  const lines = [`### WP Git Deployer website ${mode === 'preview' ? 'preview' : 'release'}`, '',
     `Deployment: ${escape(resource?.number ?? resource?.id)}`, '', `Result: ${escape(state)}`, '', `Commit: ${escape(commit)}`, ''];
   if (plan && typeof plan === 'object' && Array.isArray(plan.components)) {
     lines.push('| Component | Change | Version | Database effect | Kept on the site |', '|---|---|---|---|---|');
@@ -91,7 +91,7 @@ export function releaseSummary(resource, { mode, commit } = {}) {
     }
     lines.push('');
     for (const r of Array.isArray(plan.refusals) ? plan.refusals : []) lines.push(`Refused: ${escape(r.type)} ${escape(r.slug)} — ${escape(r.code)}`, '');
-    if (plan.unmanaged) lines.push(`Not managed by Git Deploy: ${escape(plan.unmanaged.plugins)} plugins, ${escape(plan.unmanaged.themes)} themes`, '');
+    if (plan.unmanaged) lines.push(`Not managed by WP Git Deployer: ${escape(plan.unmanaged.plugins)} plugins, ${escape(plan.unmanaged.themes)} themes`, '');
     lines.push(`Release database effect (asserted): ${escape(plan.database_effect)}`, '', `Plan: ${escape(plan.consequential_sha256)}`, '');
   } else lines.push('The site reported no plan.', '');
   if (mode === 'preview' && resource?.state === 'SUCCEEDED') lines.push('This was a preview: nothing on the site changed. Review it and apply it in WordPress.', '');
@@ -114,22 +114,22 @@ export async function deployRelease(options, ports = {}) {
   const call = websiteClient(signer, { fetch: fetchRequest, now, sleep });
   let id; let resource; let after = 0;
   try {
-    const agent = await call('/deploy-agent/v1/agent', { retry: true, end: deadline });
+    const agent = await call('/wp-git-deployer/v1/agent', { retry: true, end: deadline });
     requireThat(agent.environment === options.environment, 'the site environment changed since the gate read it');
     const limit = agent.limits?.compressed_artifact_bytes;
     requireThat(Number.isSafeInteger(limit) && options.artifact.length <= limit, 'the release archive exceeds the site\'s limit');
     requireThat(Number.isSafeInteger(agent.server_time) && Math.abs(Math.floor(now() / 1000) - agent.server_time) <= 60, 'the site clock differs from this runner\'s by more than 60 seconds');
     // A version 2 build's packed lines (E-10), with this job's own sign-in. Best effort: it never stops the release.
     if (options.progressPath) await deliverProgress(options.progressPath, call, { env, log, end: Math.min(deadline, now() + 15000) });
-    resource = await call('/deploy-agent/v1/releases', { method: 'POST', bytes: body, retry: true, end: deadline });
+    resource = await call('/wp-git-deployer/v1/releases', { method: 'POST', bytes: body, retry: true, end: deadline });
     id = resource.number ?? resource.id;
     requireThat(Number.isSafeInteger(id) && id > 0, 'invalid deployment number');
     log(`release ${id}: ${request.options.dry_run ? 'preview' : 'apply'} of ${request.manifest.components.length} components`);
     if (resource.artifact?.upload_required === true) {
-      resource = await call(`/deploy-agent/v1/deployments/${id}/artifact`, { method: 'POST', bytes: options.artifact, upload: 'release.zip', retry: true, end: deadline });
+      resource = await call(`/wp-git-deployer/v1/deployments/${id}/artifact`, { method: 'POST', bytes: options.artifact, upload: 'release.zip', retry: true, end: deadline });
     }
     while (!terminal.has(resource.state)) {
-      resource = await call(`/deploy-agent/v1/deployments/${id}`, { query: { events_after: String(after) }, retry: true, end: deadline });
+      resource = await call(`/wp-git-deployer/v1/deployments/${id}`, { query: { events_after: String(after) }, retry: true, end: deadline });
       for (const event of resource.events ?? []) {
         requireThat(Number.isSafeInteger(event.seq) && event.seq > after, 'invalid event sequence');
         after = event.seq; log(`event: ${safe(event.message)}`);
@@ -143,11 +143,11 @@ export async function deployRelease(options, ports = {}) {
     const localFailure = !terminal.has(resource?.state);
     if (id && localFailure) {
       try {
-        const cancelled = await call(`/deploy-agent/v1/deployments/${id}/cancel`, { method: 'POST', end: now() + 10000 });
+        const cancelled = await call(`/wp-git-deployer/v1/deployments/${id}/cancel`, { method: 'POST', end: now() + 10000 });
         if ((cancelled.number ?? cancelled.id) === id) resource = cancelled;
       } catch { log('cancel: the site did not confirm cancellation; inspect the release in WordPress'); }
     }
-    if (localFailure) summary(`### Git Deploy client stopped\n\nRequest: ${escape(request.request_id)}\n\nReason: ${escape(error.message)}\n\nLast observed state: ${escape(resource?.state)}\n\nCancellation is confirmed only if the last observed state is CANCELLED.\n`);
+    if (localFailure) summary(`### WP Git Deployer client stopped\n\nRequest: ${escape(request.request_id)}\n\nReason: ${escape(error.message)}\n\nLast observed state: ${escape(resource?.state)}\n\nCancellation is confirmed only if the last observed state is CANCELLED.\n`);
     throw error;
   }
 }

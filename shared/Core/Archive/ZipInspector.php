@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace DeployAgent\Core\Archive;
+namespace WpGitDeployer\Core\Archive;
 
-use DeployAgent\Core\Errors\ErrorCode;
+use WpGitDeployer\Core\Errors\ErrorCode;
 
 /** Dependency-free ZIP structure parser used independently from libzip (§I.2). */
 final class ZipInspector

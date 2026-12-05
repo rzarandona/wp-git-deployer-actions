@@ -1,7 +1,7 @@
 import { signRequest } from './signing.mjs';
 
 /**
- * The bound-site workflow's early automatic-deployment gate (Git Deploy spec v0.5.0 §K.10, OD4).
+ * The bound-site workflow's early automatic-deployment gate (WP Git Deployer spec v0.5.0 §K.10, OD4).
  * It reads the target's source binding with a signed GET and decides whether build and deploy run:
  * - an unbound target: proceed (Slice 8 behaviour);
  * - a workflow_dispatch run: proceed (Deploy Now; the site's intake decides authoritatively);
@@ -13,7 +13,7 @@ export async function gate(options, {fetch: fetchRequest=globalThis.fetch}={}) {
   const {key, siteUrl, type, slug, eventName, allowInsecure=false} = options;
   if(!['plugin','theme'].includes(type) || !/^[a-z0-9][a-z0-9._-]{0,99}$/.test(slug ?? '')) throw new Error('invalid target');
   if(typeof eventName!=='string' || eventName==='') throw new Error('the workflow event is unknown');
-  const signed=signRequest({key, siteUrl, allowInsecure: allowInsecure===true, method:'GET', route:`/deploy-agent/v1/targets/${type}/${slug}`});
+  const signed=signRequest({key, siteUrl, allowInsecure: allowInsecure===true, method:'GET', route:`/wp-git-deployer/v1/targets/${type}/${slug}`});
   const response=await fetchRequest(signed.url,{method:'GET',headers:signed.headers,redirect:'manual',signal:AbortSignal.timeout(30000)});
   if(!response.ok) {await response.body?.cancel(); throw new Error(`the site refused the target read (${response.status})`);}
   const resource=await response.json();

@@ -52,7 +52,7 @@ export function canonicalRequest(r) {
     query.set(name, value);
   }
   const route = query.get('rest_route');
-  requireThat(typeof route === 'string' && /^\/deploy-agent\/v1(?:\/[a-z0-9_-][a-z0-9._-]*)+$/.test(route) && Object.hasOwn(r.route_allowlist, route), 'invalid route');
+  requireThat(typeof route === 'string' && /^\/wp-git-deployer\/v1(?:\/[a-z0-9_-][a-z0-9._-]*)+$/.test(route) && Object.hasOwn(r.route_allowlist, route), 'invalid route');
   query.delete('rest_route');
   for (const [name, value] of query) requireThat(r.route_allowlist[route].includes(name) && (value !== '' || (r.empty_allowed ?? []).includes(name)), 'query not allowed');
   const canonicalQuery = [...query.keys()].sort().map(name => `${name}=${query.get(name)}`).join('&');
@@ -75,20 +75,20 @@ export function signWithKey({keyId, privateKey: signingKey, siteUrl, route, meth
   requireThat(/^[a-z0-9.-]+(?::[0-9]{1,5})?$/.test(url.host), 'invalid site host');
   requireThat(method !== 'GET' || body.length === 0, 'GET body is forbidden');
   let allowed = [];
-  const agent = method === 'GET' && route === '/deploy-agent/v1/agent';
-  const status = method === 'GET' && /^\/deploy-agent\/v1\/deployments\/[1-9][0-9]*$/.test(route);
-  const create = method === 'POST' && route === '/deploy-agent/v1/deployments' && body.length > 0;
-  const artifact = method === 'POST' && /^\/deploy-agent\/v1\/deployments\/[1-9][0-9]*\/artifact$/.test(route) && body.length > 0;
-  const cancel = method === 'POST' && /^\/deploy-agent\/v1\/deployments\/[1-9][0-9]*\/cancel$/.test(route) && body.length === 0;
-  const canary = method === 'POST' && route === '/deploy-agent/v1/edge-canary';
-  const report = method === 'POST' && route === '/deploy-agent/v1/edge-report' && body.length > 0;
-  // v0.5.0: the bound-site gate reads its target's binding (Git Deploy spec §K.10).
-  const target = method === 'GET' && /^\/deploy-agent\/v1\/targets\/(?:plugin|theme)\/[a-z0-9][a-z0-9._-]{0,99}$/.test(route);
+  const agent = method === 'GET' && route === '/wp-git-deployer/v1/agent';
+  const status = method === 'GET' && /^\/wp-git-deployer\/v1\/deployments\/[1-9][0-9]*$/.test(route);
+  const create = method === 'POST' && route === '/wp-git-deployer/v1/deployments' && body.length > 0;
+  const artifact = method === 'POST' && /^\/wp-git-deployer\/v1\/deployments\/[1-9][0-9]*\/artifact$/.test(route) && body.length > 0;
+  const cancel = method === 'POST' && /^\/wp-git-deployer\/v1\/deployments\/[1-9][0-9]*\/cancel$/.test(route) && body.length === 0;
+  const canary = method === 'POST' && route === '/wp-git-deployer/v1/edge-canary';
+  const report = method === 'POST' && route === '/wp-git-deployer/v1/edge-report' && body.length > 0;
+  // v0.5.0: the bound-site gate reads its target's binding (WP Git Deployer spec §K.10).
+  const target = method === 'GET' && /^\/wp-git-deployer\/v1\/targets\/(?:plugin|theme)\/[a-z0-9][a-z0-9._-]{0,99}$/.test(route);
   // v0.6.0 (D-46): the website workflow reads the site mapping and creates a release (spec §F.2, §K.1 release mode).
-  const site = method === 'GET' && route === '/deploy-agent/v1/site';
-  const release = method === 'POST' && route === '/deploy-agent/v1/releases' && body.length > 0;
+  const site = method === 'GET' && route === '/wp-git-deployer/v1/site';
+  const release = method === 'POST' && route === '/wp-git-deployer/v1/releases' && body.length > 0;
   // UI polish E-10/E-11: the website deploy job posts its run's build lines (non-empty body) with its own OIDC sign-in.
-  const progress = method === 'POST' && route === '/deploy-agent/v1/runs/progress' && body.length > 0;
+  const progress = method === 'POST' && route === '/wp-git-deployer/v1/runs/progress' && body.length > 0;
   requireThat(agent || status || create || artifact || cancel || canary || report || target || site || release || progress, 'unsupported signed request');
   if (status) { allowed = ['events_after']; requireThat(query.events_after === undefined || /^[0-9]+$/.test(String(query.events_after)), 'invalid event cursor'); }
   requireThat(contentHash === undefined || (canary && contentHash === 'oversize-canary'), 'invalid hash exception');

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://deploy-agent.invalid/schemas/deploy-request/v1",
+  "$id": "https://wp-git-deployer.invalid/schemas/deploy-request/v1",
   "title": "deploy-request/v1",
   "description": "Technical Specification v0.4.15 §F.3. Strict: unknown fields are rejected; a new field requires a new schema version. Parsed only from the signed raw bytes (≤ 16 KB, depth ≤ 8).",
   "type": "object",

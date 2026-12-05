@@ -6,7 +6,7 @@ function hasSecret(value) {
 }
 function pinned(ref) {return typeof ref==='string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}$/.test(ref);}
 const keyAction=/^rzarandona\/deploy-actions\/(?:deploy|edge-check)@/;
-// v0.5.0 (Git Deploy spec §K.10, §K.2): the bound-site gate also receives the key, under every deploy-job rule.
+// v0.5.0 (WP Git Deployer spec §K.10, §K.2): the bound-site gate also receives the key, under every deploy-job rule.
 const gateAction=/^rzarandona\/deploy-actions\/gate@/;
 function isGate(job) {return Array.isArray(job.steps) && job.steps.some(step=>typeof step.uses==='string' && gateAction.test(step.uses));}
 /**
@@ -60,7 +60,7 @@ function requireSeparateRunners(doc,keyName,keyJob) {
   }
 }
 /**
- * v0.6.8 (Git Deploy spec §K.3, §K.1 release mode; D-50): the website workflow's gate and deploy jobs hold no secret but
+ * v0.6.8 (WP Git Deployer spec §K.3, §K.1 release mode; D-50): the website workflow's gate and deploy jobs hold no secret but
  * may mint a GitHub OIDC token, which the site accepts as a deployment credential. `id-token: write` is therefore granted
  * per job, never workflow-wide, and only to a job that runs nothing but SHA-pinned first-party website actions (plus the
  * artifact download in the deploy job), under every deploy-job rule: a separate token-free build job and runner separation.

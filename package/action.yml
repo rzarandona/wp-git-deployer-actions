@@ -1,4 +1,4 @@
-name: Git Deploy package
+name: WP Git Deployer package
 description: Build and validate a single component, or a whole website release, with the accepted server archive policy
 inputs:
   mode:
@@ -32,7 +32,7 @@ inputs:
     description: Website mode. The gate's exclusions_sha256 output
     required: false
   database-effect:
-    description: Website mode. Asserted database effect for components without a .git-deploy.json deploy.database_effect
+    description: Website mode. Asserted database effect for components without a .wp-git-deployer.json deploy.database_effect
     default: unknown
   site-php:
     description: Intended target PHP version for requirement checks
@@ -47,7 +47,7 @@ inputs:
     description: Website mode, workflow version 2. "true" also records one packed line per component in progress.json beside release.zip, for the deploy job to send; the build never contacts the site
     default: 'false'
   build-record:
-    description: Website mode, workflow version 6. The build step's record (its run step's record output, git-deploy-build/1); release-info.json then names what was built, and the site's History shows it. Empty when nothing was built
+    description: Website mode, workflow version 6. The build step's record (its run step's record output, wp-git-deployer-build/1); release-info.json then names what was built, and the site's History shows it. Empty when nothing was built
     default: ''
 outputs:
   artifact:

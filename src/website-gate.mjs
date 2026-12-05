@@ -20,7 +20,7 @@ function requireThat(condition, message) { if (!condition) throw new Error(messa
 export function readSiteDocument(site) {
   requireThat(site !== null, 'this site has no mapping yet: finish Import in WordPress first');
   requireThat(site && typeof site === 'object' && !Array.isArray(site), 'the site returned an invalid site document');
-  requireThat(site.verified === true, 'the site mapping does not verify on the site; open Git Deploy in WordPress');
+  requireThat(site.verified === true, 'the site mapping does not verify on the site; open WP Git Deployer in WordPress');
   requireThat(site.provider === 'github', 'the site mapping is not for GitHub');
   requireThat(typeof site.repository_id === 'string' && /^[0-9]{1,20}$/.test(site.repository_id), 'the site reported an invalid repository');
   requireThat(typeof site.branch === 'string' && site.branch !== '', 'the site reported an invalid branch');
@@ -78,9 +78,9 @@ export async function websiteGate(options, ports = {}) {
   const binding = websiteDispatch({ ...options, env });
   const signer = oidcSigner({ siteUrl, credential, allowInsecure, env, ...ports });
   const call = websiteClient(signer, ports);
-  const agent = await call('/deploy-agent/v1/agent', { retry: true });
+  const agent = await call('/wp-git-deployer/v1/agent', { retry: true });
   requireThat(typeof agent.environment === 'string' && /^[a-z0-9][a-z0-9_-]{0,31}$/.test(agent.environment), 'the site reported an invalid environment');
-  const site = readSiteDocument(await call('/deploy-agent/v1/site', { retry: true }));
+  const site = readSiteDocument(await call('/wp-git-deployer/v1/site', { retry: true }));
   // The site refuses these too (A3 plan decision 10); checking here explains the failure in the run.
   if (env.GITHUB_REPOSITORY_ID) requireThat(env.GITHUB_REPOSITORY_ID === site.repository_id, 'this repository is not the one the site is mapped to');
   if (env.GITHUB_REF) requireThat(env.GITHUB_REF === `refs/heads/${site.branch}`, `this run is not on the mapped branch (${site.branch})`);

@@ -3,10 +3,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { signWithKey } from './signing.mjs';
 
 /**
- * GitHub OIDC for the website workflow (Git Deploy spec v0.6.8 §K.3, D-50; Slice 10f-A A3 plan decisions 1 and 9).
+ * GitHub OIDC for the website workflow (WP Git Deployer spec v0.6.8 §K.3, D-50; Slice 10f-A A3 plan decisions 1 and 9).
  *
  * - Each job makes one ephemeral Ed25519 key. It lives only in this process and is never written or logged.
- * - Every request gets a fresh OIDC token whose audience is `{site}#dagent-k={base64url(sha256(raw public key))}`, where
+ * - Every request gets a fresh OIDC token whose audience is `{site}#wpgd-k={base64url(sha256(raw public key))}`, where
  *   `{site}` is the site's canonical URL exactly as the workflow names it. A token is never reused.
  * - The request is signed with the unchanged DEPLOY-SIG-V1 canonical string by the ephemeral key, under the site's OIDC
  *   credential id, and carries the token and the public key in `X-Deploy-Oidc-Token` and `X-Deploy-Ephemeral-Key`.
@@ -33,10 +33,10 @@ export function keyHash(publicRaw) {
   return createHash('sha256').update(publicRaw).digest('base64url');
 }
 
-/** The audience the site expects: the canonical URL verbatim, then `#dagent-k=` and the key hash. */
+/** The audience the site expects: the canonical URL verbatim, then `#wpgd-k=` and the key hash. */
 export function audienceFor(siteUrl, publicRaw) {
   requireThat(typeof siteUrl === 'string' && siteUrl !== '' && !siteUrl.includes('#'), 'invalid site URL');
-  return `${siteUrl}#dagent-k=${keyHash(publicRaw)}`;
+  return `${siteUrl}#wpgd-k=${keyHash(publicRaw)}`;
 }
 
 /** A compact JWS as the site accepts it: three non-empty unpadded base64url segments, at most 8 KiB. */
@@ -81,10 +81,10 @@ export async function requestOidcToken(audience, { env = process.env, fetch: fet
 
 /**
  * A signer for one job: every call to `sign` obtains a fresh token, a fresh nonce and the current time.
- * `credential` is the site's OIDC credential id (a ULID, the workflow's GIT_DEPLOY_CREDENTIAL).
+ * `credential` is the site's OIDC credential id (a ULID, the workflow's WP_GIT_DEPLOYER_CREDENTIAL).
  */
 export function oidcSigner({ siteUrl, credential, allowInsecure = false, ephemeral = createEphemeralKey(), ...ports }) {
-  requireThat(typeof credential === 'string' && ulid.test(credential), 'invalid OIDC credential id (GIT_DEPLOY_CREDENTIAL must be the ULID WordPress gave)');
+  requireThat(typeof credential === 'string' && ulid.test(credential), 'invalid OIDC credential id (WP_GIT_DEPLOYER_CREDENTIAL must be the ULID WordPress gave)');
   const audience = audienceFor(siteUrl, ephemeral.publicRaw);
   return {
     audience,
